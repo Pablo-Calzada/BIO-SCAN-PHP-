@@ -1,0 +1,7 @@
+# Ignorar archivos temporales de Mac/Windows
+.DS_Store
+Thumbs.db
+
+# Ignorar logs de errores de XAMPP/PHP
+error_log
+*.log
