@@ -20,9 +20,7 @@ try {
     $id_user = isset($_GET['id_user']) ? $_GET['id_user'] : 0;
     
     $sql = "
-        SELECT id_animal as id, nombre, especie, raza, peso_kg, patologias::text 
-        FROM animales 
-        WHERE id_user = :id_user
+        SELECT * FROM animales WHERE id_user = :id_user
     ";
 
     $stmt = $pdo->prepare($sql);

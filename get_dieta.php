@@ -1,39 +1,39 @@
 <?php
-// get_dieta.php 
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Headers: Content-Type");
 header("Access-Control-Allow-Methods: GET, OPTIONS");
 header('Content-Type: application/json; charset=utf-8');
+if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') { http_response_code(200); exit(); }
 
-$host = '192.168.1.123'; 
-$db   = 'nutricione_utf8';
-$user = 'postgres';
+$host = '192.168.1.123';
+$db = 'nutricione_utf8';
+$user = 'api';
 $pass = 'CarlosNutricione';
 $port = '5432';
 
 try {
-    $dsn = "pgsql:host=$host;port=$port;dbname=$db;options='--client_encoding=UTF8'";
-    $pdo = new PDO($dsn, $user, $pass);
+    $pdo = new PDO("pgsql:host=$host;port=$port;dbname=$db;options='--client_encoding=UTF8'", $user, $pass);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
-    $id_animal = isset($_GET['id_animal']) ? intval($_GET['id_animal']) : 0;
+    if (!isset($_GET['id_animal'])) {
+        throw new Exception("ID de animal requerido");
+    }
 
-    // ERROR SOLUCIONADO AQUÍ: Ordenamos por id_dieta en lugar de created_at
-    $sql = "SELECT ingrediente, gramos FROM diet_items 
-            WHERE id_dieta = (
-                SELECT id_dieta FROM dietas 
-                WHERE id_animal = :id_animal 
-                ORDER BY id_dieta DESC 
-                LIMIT 1
-            )";
-            
+    $id_animal = intval($_GET['id_animal']);
+
+    // Unimos la tabla maestra (dietas) con la de detalle (diet_items)
+    $sql = "SELECT d.nombre, di.ingrediente, di.gramos 
+            FROM dietas d
+            INNER JOIN diet_items di ON d.id_dieta = di.id_dieta
+            WHERE d.id_animal = :id_animal";
+
     $stmt = $pdo->prepare($sql);
     $stmt->execute([':id_animal' => $id_animal]);
-    $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $dietas = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    echo json_encode(["status" => "success", "data" => $items]);
+    echo json_encode(["status" => "success", "data" => $dietas]);
 
 } catch (Exception $e) {
-    echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+    echo json_encode(["status" => "error", "message" => "Error DB: " . $e->getMessage()]);
 }
 ?>
